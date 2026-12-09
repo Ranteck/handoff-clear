@@ -1,0 +1,6 @@
+{
+  "name": "handoff-clear",
+  "version": "0.1.0",
+  "description": "Prepare and resume handoffs between Claude Code sessions.",
+  "author": { "name": "Ranteck" }
+}
