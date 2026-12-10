@@ -1,5 +1,7 @@
 # handoff-clear
 
+> **Espejo:** este repositorio es un espejo de la carpeta `handoff-clear/` en [Ranteck/project-supervisor](https://github.com/Ranteck/project-supervisor). Los cambios y pull requests se hacen allá; el resto de este README sigue valiendo para instalarlo suelto.
+
 Skill de Claude Code que arma un prompt corto para seguir el trabajo en una sesión nueva, después de un `/clear` o en otro chat.
 
 ## Para qué sirve
