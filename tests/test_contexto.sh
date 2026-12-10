@@ -58,5 +58,48 @@ check "modelo 200k" "50 %" \
 check_fail "sin ventana ni modelo" \
   CLAUDE_CONFIG_DIR="$dir/fixtures" CLAUDE_CODE_SESSION_ID=sesion-sin-modelo
 
+# Evento assistant sintético (<synthetic>) no pisa uso ni modelo
+check "ignora assistant sintético" "31 %" \
+  CLAUDE_CONFIG_DIR="$dir/fixtures" CLAUDE_CODE_SESSION_ID=sesion-synthetic
+
+# CLAUDE_CODE_AUTO_COMPACT_WINDOW como techo sobre cualquier env/modelo
+check "DISABLE_1M_CONTEXT=1 + AUTO_COMPACT_WINDOW=100000" "100 %" \
+  CLAUDE_CONFIG_DIR="$dir/fixtures" CLAUDE_CODE_SESSION_ID=sesion-200k \
+  CLAUDE_CODE_DISABLE_1M_CONTEXT=1 CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000
+check "MAX_CONTEXT_TOKENS + AUTO_COMPACT_WINDOW como techo" "100 %" \
+  CLAUDE_CONFIG_DIR="$dir/fixtures" CLAUDE_CODE_SESSION_ID=sesion-200k \
+  CLAUDE_CODE_MAX_CONTEXT_TOKENS=500000 CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000
+check "archivo context-window gana sobre AUTO_COMPACT_WINDOW" "50 %" \
+  CLAUDE_CONFIG_DIR="$dir/fixtures" CLAUDE_CODE_SESSION_ID=sesion-400k \
+  CLAUDE_CODE_AUTO_COMPACT_WINDOW=100000
+
+# Archivo context-window corrupto (UnicodeDecodeError) -> cae a respaldo
+check "context-window no decodificable cae a respaldo" "50 %" \
+  CLAUDE_CONFIG_DIR="$dir/fixtures" CLAUDE_CODE_SESSION_ID=sesion-ventana-corrupta
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+ln -s "$dir/fixtures/projects" "$tmp/projects"
+mkdir -p "$tmp/context-window"
+
+# context-window con dígito unicode no entero (ValueError en int()) -> cae a respaldo
+printf '²\n' > "$tmp/context-window/sesion-200k"
+check "context-window ValueError cae a respaldo" "50 %" \
+  CLAUDE_CONFIG_DIR="$tmp" CLAUDE_CODE_SESSION_ID=sesion-200k
+rm -f "$tmp/context-window/sesion-200k"
+
+# settings.json corrupto o sin forma de objeto -> sin env
+printf '[]' > "$tmp/settings.json"
+check "settings.json no objeto se trata como sin env" "50 %" \
+  CLAUDE_CONFIG_DIR="$tmp" CLAUDE_CODE_SESSION_ID=sesion-200k
+
+printf '{"env": ["bad"]}' > "$tmp/settings.json"
+check "settings.json con env no objeto se trata como sin env" "50 %" \
+  CLAUDE_CONFIG_DIR="$tmp" CLAUDE_CODE_SESSION_ID=sesion-200k
+
+printf '\377\376' > "$tmp/settings.json"
+check "settings.json no decodificable se trata como sin env" "50 %" \
+  CLAUDE_CONFIG_DIR="$tmp" CLAUDE_CODE_SESSION_ID=sesion-200k
+
 [ $fail = 0 ] && echo "OK"
 exit $fail

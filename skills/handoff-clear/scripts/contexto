@@ -36,7 +36,9 @@ def _cargar_settings_env(config: str) -> dict[str, str]:
     try:
         with open(ruta, encoding="utf-8") as f:
             data = json.load(f)
-    except (FileNotFoundError, json.JSONDecodeError, OSError):
+    except (OSError, UnicodeDecodeError, ValueError):
+        return {}  # respaldo intencional: sin settings.json legible o válido seguimos sin env
+    if not isinstance(data, dict):
         return {}
     env = data.get("env")
     return env if isinstance(env, dict) else {}
@@ -68,19 +70,19 @@ def _determinar_ventana(config: str, sesion: str, modelo: str | None) -> int | N
             contenido = f.read().strip()
         if contenido.isdigit() and int(contenido) > 0:
             return int(contenido)
-    except OSError:
-        pass
+    except (OSError, UnicodeDecodeError, ValueError):
+        pass  # respaldo intencional: archivo ausente o ilegible cae a env/settings/modelo
 
     config_env = _cargar_settings_env(config)
 
     max_tokens = _parse_tokens(_leer_env(config_env, "CLAUDE_CODE_MAX_CONTEXT_TOKENS"))
     if max_tokens is not None:
-        return max_tokens
+        base = max_tokens
+    elif _leer_env(config_env, "CLAUDE_CODE_DISABLE_1M_CONTEXT") == "1":
+        base = _VENTANA_200K
+    else:
+        base = _ventana_por_modelo(modelo)
 
-    if _leer_env(config_env, "CLAUDE_CODE_DISABLE_1M_CONTEXT") == "1":
-        return _VENTANA_200K
-
-    base = _ventana_por_modelo(modelo)
     compact = _parse_tokens(_leer_env(config_env, "CLAUDE_CODE_AUTO_COMPACT_WINDOW"))
     if compact is not None:
         return min(base, compact) if base is not None else compact
@@ -108,7 +110,8 @@ def main() -> int:
                 continue  # líneas parciales o ajenas al formato no cuentan
             mensaje = evento.get("message")
             if (evento.get("type") == "assistant" and not evento.get("isSidechain")
-                    and isinstance(mensaje, dict) and mensaje.get("usage")):
+                    and isinstance(mensaje, dict) and mensaje.get("usage")
+                    and mensaje.get("model") != "<synthetic>"):
                 uso = mensaje["usage"]
                 modelo = mensaje.get("model")
     if uso is None:
