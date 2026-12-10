@@ -36,3 +36,4 @@ La sesión nueva carga sola CLAUDE.md y la memoria; `intent/` y git, no. El prom
 - Hechos, no relato: commits, estados y archivos, no lo que se fue probando.
 - Lo que quedó a medias va primero en "Lo próximo", con el motivo.
 - Lo que no se verificó en la sesión se dice así ("tareas sin revisar en esta sesión"), no se supone.
+- `scripts/contexto` lee la ventana desde `context-window/<session_id>` (escrita por `statusline.sh`), con respaldo en env/settings (`CLAUDE_CODE_MAX_CONTEXT_TOKENS`, `CLAUDE_CODE_DISABLE_1M_CONTEXT`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`) y el modelo del último mensaje.
