@@ -15,8 +15,9 @@ Las sesiones largas consumen más y, cuando se compactan, pierden las restriccio
 Para orquestadores, antes de abrir la nueva sesión commitea en `intent/<feature>/avance.md`
 (`intent/avance.md` para el raíz) decisiones, descartes con motivo, hallazgos abiertos y lo
 próximo, sin secretos ni datos personales. El prompt cita ese archivo y el comando
-`<perfil> --resume <id>`, a consultar solo si falta un dato. Usa `--effort high` sin pasos
-creados, `--effort medium` con pasos y `--autocompact 500k` dentro de `--command`.
+`<perfil> --resume <id>`, a consultar solo si falta un dato. Usa `--effort medium` con
+pasos creados o, sin supervisor, con el plan aceptado; si no, o si los pasos no se pueden leer,
+`--effort high`. Solo los orquestadores llevan además `--autocompact 500k` dentro de `--command`.
 
 La skill lo abre en una pestaña nueva de Orca con el perfil fijado para el traspaso. Si no hay uno fijado, usa el de la sesión actual y avisa cuál usa sin pedir OK: `claude-personal` si `CLAUDE_CONFIG_DIR` termina en `.claude-personal`, o `claude` en los demás casos. Si vas a hacer `/clear` en el mismo chat o no tenés Orca, te lo da para pegar.
 
