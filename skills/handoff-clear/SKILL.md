@@ -14,15 +14,17 @@ La sesión nueva carga sola CLAUDE.md y la memoria; `intent/` y git, no. El prom
    - el registro de avance del plan activo, si existe;
    - lo que se tocó fuera del repo (tareas, registros, documentos), con la hora de la última actualización;
    - las decisiones o restricciones del usuario que no estén escritas: guardarlas primero según su alcance (intent de la feature, instrucciones del proyecto o globales, o memoria), con OK del usuario antes de editar instrucciones o un intent aprobado.
+   - Si sos orquestador, antes de abrir la nueva agregá a `intent/<feature>/avance.md` (`intent/avance.md` en el raíz) una sección `## <fecha> · traspaso · sesión <id>` con decisiones, descartes con motivo, hallazgos abiertos y lo próximo, sin secretos ni datos personales. Commiteá ese archivo antes de traspasar.
 2. **Escribir el prompt,** con un máximo de 250 palabras sin contar el encargo citado, y en este orden:
    - una línea con el proyecto, la rama si hay git y la skill de proceso que hay que usar;
    - **Leer primero:** solo la ruta del intent vigente o, si no hay, el encargo del usuario citado textual. Es la única descripción de la idea en el prompt.
    - **Estado:** qué quedó hecho, con el rango de commits o los archivos tocados, y si está pusheado; si hay una orquestación en curso, cómo retomarla (en Orca, `run-use --id <run>`) y qué workers siguen pendientes; si hay supervisor, la línea que indica la skill `supervisar`;
    - **Fuera del repo:** solo lo que cambió en la sesión;
    - **Lo próximo:** la tarea siguiente y cómo arrancarla;
-   - **Pendientes:** solo los que no están en un archivo, o dónde están;
+   - **Pendientes:** solo los que no están en un archivo, o dónde están. Para un orquestador, nombrá el `avance.md` recién commiteado y el comando de la sesión vieja (`<perfil> --resume <id>`), a consultar solo si falta un dato;
    - **Al arrancar:** "Antes de planear o delegar, devolvé en tres líneas el objetivo, los límites y el próximo paso. Preguntá solo si falta algo o hay contradicciones." Si hay una orquestación en curso, sumá antes: "Retomala y revisá su bandeja; no crees otra ni relances workers."
 3. **Abrirlo en una pestaña nueva de Orca** con `/orca-cli`: usá `orca terminal create` (no `agent launch`, que no elige perfil) en la carpeta del proyecto —el worktree actual, o `--worktree <selector>` si hace falta indicarla; no existe `--cwd`— con el comando exacto del perfil de Claude fijado en el alta o, si el alta no lo fija, por la skill que pide el traspaso o el usuario (sin abreviarlo ni inventar alias). Si nadie fijó el perfil, usá el de esta sesión: `claude-personal` si `CLAUDE_CONFIG_DIR` termina en `.claude-personal`, si no `claude`. Avisá cuál usás, sin preguntar. Pasale el prompt desde un archivo temporal (si hay una orquestación que la nueva retoma, el prompt lleva `run-use --id <run>`), con las comillas simples como único envoltorio de `--command`, y con `--effort <nivel>` (el que tus instrucciones fijan para el rol de la sesión nueva) dentro de `--command` antes de `--`, nunca como flag de `terminal create`: `--command '<comando> --effort <nivel> -- "$(cat <archivo>)"'`. Si la skill que pide el traspaso fija alguno de estos parámetros, aplicalo:
+   - **Orquestador:** `--effort high` sin pasos creados o ilegibles, `--effort medium` con pasos; siempre `--autocompact 500k` dentro de `--command` antes de `--`. Solo para orquestadores;
    - **perfil:** usá ese comando tal cual, sin preguntarlo;
    - **carpeta:** pasá `--worktree <selector>` a `orca terminal create`;
    - **nombre de sesión:** agregá `-n <nombre>` dentro de `--command`, antes de `--` (`'<comando> -n <nombre> --effort <nivel> -- "$(cat <archivo>)"'`);
