@@ -148,6 +148,7 @@ def medir(
     ultimo_modelo: str | None = None
     primer_id: object = _SIN_PRIMER_TURNO
     primer_tokens = 0
+    minimo_posterior: int | None = None
     turnos_desde_compact: dict[object, int] = {}
     lanzada_por_sdk = False
     titulo = ""
@@ -209,6 +210,8 @@ def medir(
                     primer_tokens = tokens
                 elif isinstance(msg_id, str) and msg_id and primer_id == msg_id:
                     primer_tokens = tokens
+                else:
+                    minimo_posterior = tokens if minimo_posterior is None else min(minimo_posterior, tokens)
                 turnos_desde_compact[clave] = tokens
                 ultimo_tokens = tokens
                 ultimo_modelo = mensaje.get("model")
@@ -238,7 +241,10 @@ def medir(
     if turnos >= 1 and buscar_id and not vio_tool_use:
         turnos += 1
 
-    nacio_sobre = primer_tokens * 100 >= umbral_tokens
+    # Si después bajó, lo que vuelva a cruzar es contexto propio y recibe la orden.
+    nacio_sobre = primer_tokens * 100 >= umbral_tokens and (
+        minimo_posterior is None or minimo_posterior * 100 >= umbral_tokens
+    )
     return Medida(
         tokens=ultimo_tokens,
         ventana=ventana,

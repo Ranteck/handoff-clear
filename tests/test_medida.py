@@ -133,7 +133,7 @@ class TestMedida(unittest.TestCase):
         self.assertEqual(res.tokens, 100_000)
         self.assertEqual(res.porcentaje, 10)
         self.assertEqual(res.turnos, 0)
-        self.assertTrue(res.nacio_sobre)
+        self.assertFalse(res.nacio_sobre)
 
     def test_compact_boundary_reinicia_conteo_turnos(self) -> None:
         res = self._medir([
@@ -270,6 +270,17 @@ class TestMedida(unittest.TestCase):
         assert res is not None
         self.assertTrue(res.nacio_sobre)
         self.assertEqual(res.turnos, 2)
+
+    def test_bajar_del_umbral_apaga_nacio_sobre(self) -> None:
+        res = self._medir([
+            _assistant("m1", 350_000),
+            _compact(),
+            _assistant("m2", 100_000),
+            _assistant("m3", 320_000),
+        ])
+        assert res is not None
+        self.assertFalse(res.nacio_sobre)
+        self.assertEqual(res.turnos, 1)
 
     def test_ventana_desconocida_da_sin_medida(self) -> None:
         os.remove(os.path.join(self.config, "context-window", self.sesion))
