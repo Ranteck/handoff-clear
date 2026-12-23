@@ -28,6 +28,8 @@ git clone https://github.com/Ranteck/handoff-clear.git ~/Proyectos/handoff-clear
 ln -s ~/Proyectos/handoff-clear/skills/handoff-clear ~/.claude/skills/handoff-clear
 ```
 
+Instalada con el plugin `project-supervisor`, un hook ordena el traspaso al 30 % del contexto a supervisores y orquestadores. Las preguntas, workers, despertadores y procesos de fondo pasan a la sesión nueva, que relanza estos dos últimos cuando se cerró la vieja.
+
 Se invoca con `/handoff-clear` o pidiendo "resumen para el clear".
 
 ## Licencia
