@@ -1,93 +1,10 @@
 #!/usr/bin/env python3
 """Imprime qué porcentaje de la ventana de contexto usa la sesión actual de Claude Code."""
 import glob
-import json
 import os
-import re
 import sys
 
-# shortcut: lee la ventana real desde context-window/<session_id> (escrita por statusline.sh);
-# si falta, usa env/settings (MAX_CONTEXT_TOKENS, DISABLE_1M_CONTEXT, AUTO_COMPACT_WINDOW)
-# y la tabla de modelos en el JSONL. Modelos nuevos fuera de esa tabla requieren actualizar
-# los patrones de abajo si no corre statusline.
-_VENTANA_200K = 200_000
-_VENTANA_1M = 1_000_000
-_RE_1M = re.compile(r"^claude-[a-z]+-5(?:$|-)")
-_RE_200K = re.compile(r"^claude-(?:[a-z]+-(?:3|4)|3(?:-[57])?-[a-z]+)(?:$|-)")
-
-
-def _parse_tokens(raw: str | None) -> int | None:
-    if not raw:
-        return None
-    s = str(raw).strip().lower()
-    mult = 1
-    if s.endswith("k"):
-        mult, s = 1_000, s[:-1]
-    elif s.endswith("m"):
-        mult, s = 1_000_000, s[:-1]
-    if not s.isdigit():
-        return None
-    val = int(s) * mult
-    return val if val > 0 else None
-
-
-def _cargar_settings_env(config: str) -> dict[str, str]:
-    ruta = os.path.join(config, "settings.json")
-    try:
-        with open(ruta, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, UnicodeDecodeError, ValueError):
-        return {}  # respaldo intencional: sin settings.json legible o válido seguimos sin env
-    if not isinstance(data, dict):
-        return {}
-    env = data.get("env")
-    return env if isinstance(env, dict) else {}
-
-
-def _leer_env(config_env: dict[str, str], clave: str) -> str | None:
-    val = os.environ.get(clave)
-    if val is not None and val != "":
-        return val
-    val = config_env.get(clave)
-    return str(val) if val is not None and val != "" else None
-
-
-def _ventana_por_modelo(modelo: str | None) -> int | None:
-    if not isinstance(modelo, str) or not modelo.strip():
-        return None
-    m = modelo.strip().lower()
-    if "[1m]" in m or _RE_1M.match(m):
-        return _VENTANA_1M
-    if _RE_200K.match(m):
-        return _VENTANA_200K
-    return None
-
-
-def _determinar_ventana(config: str, sesion: str, modelo: str | None) -> int | None:
-    ruta_ventana = os.path.join(config, "context-window", sesion)
-    try:
-        with open(ruta_ventana, encoding="utf-8") as f:
-            contenido = f.read().strip()
-        if contenido.isdigit() and int(contenido) > 0:
-            return int(contenido)
-    except (OSError, UnicodeDecodeError, ValueError):
-        pass  # respaldo intencional: archivo ausente o ilegible cae a env/settings/modelo
-
-    config_env = _cargar_settings_env(config)
-
-    max_tokens = _parse_tokens(_leer_env(config_env, "CLAUDE_CODE_MAX_CONTEXT_TOKENS"))
-    if max_tokens is not None:
-        base = max_tokens
-    elif _leer_env(config_env, "CLAUDE_CODE_DISABLE_1M_CONTEXT") == "1":
-        base = _VENTANA_200K
-    else:
-        base = _ventana_por_modelo(modelo)
-
-    compact = _parse_tokens(_leer_env(config_env, "CLAUDE_CODE_AUTO_COMPACT_WINDOW"))
-    if compact is not None:
-        return min(base, compact) if base is not None else compact
-
-    return base
+from medida import SinMedida, medir
 
 
 def main() -> int:
@@ -100,33 +17,23 @@ def main() -> int:
     if not rutas:
         print(f"contexto: no encontré el transcript de la sesión {sesion}", file=sys.stderr)
         return 1
-    uso = None
-    modelo = None
-    with open(rutas[0], encoding="utf-8") as f:
-        for linea in f:
-            try:
-                evento = json.loads(linea)
-            except json.JSONDecodeError:
-                continue  # líneas parciales o ajenas al formato no cuentan
-            mensaje = evento.get("message")
-            if (evento.get("type") == "assistant" and not evento.get("isSidechain")
-                    and isinstance(mensaje, dict) and mensaje.get("usage")
-                    and mensaje.get("model") != "<synthetic>"):
-                uso = mensaje["usage"]
-                modelo = mensaje.get("model")
-    if uso is None:
+    try:
+        medida = medir(config, rutas[0], sesion)
+    except SinMedida as exc:
+        if exc.codigo == "sin_transcript":
+            print(f"contexto: no encontré el transcript de la sesión {sesion}", file=sys.stderr)
+        elif exc.codigo == "sin_ventana":
+            print(
+                f"contexto: no pude determinar la ventana de contexto para la sesión {sesion}",
+                file=sys.stderr,
+            )
+        else:
+            print(f"contexto: no pude medir el contexto para la sesión {sesion}", file=sys.stderr)
+        return 1
+    if medida is None:
         print("contexto: el transcript no tiene mensajes del modelo todavía", file=sys.stderr)
         return 1
-    ventana = _determinar_ventana(config, sesion, modelo)
-    if ventana is None:
-        print(
-            f"contexto: no pude determinar la ventana de contexto para la sesión {sesion}",
-            file=sys.stderr,
-        )
-        return 1
-    tokens = sum(uso.get(k, 0) for k in
-                 ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
-    print(f"{round(tokens * 100 / ventana)} %")
+    print(f"{medida.porcentaje} %")
     return 0
 
 
